@@ -14,6 +14,7 @@ enum UITextFieldState { idle, focused, error, disabled, readOnly }
 /// Reusable field style configuration with factory presets.
 @immutable
 class UITextFieldPreset {
+  /// Constructor to initialize the values
   const UITextFieldPreset({
     required this.variant,
     this.fillColor,
@@ -34,6 +35,7 @@ class UITextFieldPreset {
     this.errorStyle,
   });
 
+  /// To set the outline type text field
   const UITextFieldPreset.outlined({
     this.fillColor,
     this.borderColor,
@@ -53,6 +55,7 @@ class UITextFieldPreset {
     this.errorStyle,
   }) : variant = UITextFieldVariant.outlined;
 
+  /// To set the filled type text field
   const UITextFieldPreset.filled({
     this.fillColor,
     this.borderColor,
@@ -72,6 +75,7 @@ class UITextFieldPreset {
     this.errorStyle,
   }) : variant = UITextFieldVariant.filled;
 
+  /// To set the only underline type text field
   const UITextFieldPreset.underlined({
     this.fillColor,
     this.borderColor,
@@ -91,6 +95,7 @@ class UITextFieldPreset {
     this.errorStyle,
   }) : variant = UITextFieldVariant.underlined;
 
+  /// To set the minimalistic type text field
   const UITextFieldPreset.minimal({
     this.fillColor,
     this.borderColor,
@@ -133,6 +138,7 @@ class UITextFieldPreset {
   }) : variant = UITextFieldVariant.flowing,
        flowingLabel = flowingLabel ?? true;
 
+  /// Variable initialization
   final UITextFieldVariant variant;
   final Color? fillColor;
   final Color? borderColor;
@@ -283,6 +289,7 @@ class _EyePainter extends CustomPainter {
 /// typography tokens, configurable height, floating labels along the top border,
 /// eye toggle, and slot builders.
 class UITextField extends StatefulWidget {
+  /// Constructor to initialize the values
   const UITextField({
     super.key,
     this.controller,

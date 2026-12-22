@@ -6,13 +6,16 @@ import '../theme/ui_scope.dart';
 import '../utils/ui_debouncer.dart';
 import 'ui_text_field.dart';
 
+/// Generic multi-selection dropdown primitive using [OverlayPortal], [UIScope]
 typedef UIMultiDropdownItemLabelBuilder<T> = String Function(T item);
 
+/// Generic multi-selection dropdown primitive using [OverlayPortal], [UIScope]
 typedef UIMultiDropdownFilterBuilder<T> = List<T> Function(
   List<T> items,
   String query,
 );
 
+/// Generic multi-selection dropdown primitive using [OverlayPortal], [UIScope]
 typedef UIMultiDropdownSelectedBuilder<T> = Widget Function(
   BuildContext context,
   List<T> values,
@@ -20,6 +23,7 @@ typedef UIMultiDropdownSelectedBuilder<T> = Widget Function(
   bool isOpen,
 );
 
+/// Generic multi-selection dropdown primitive using [OverlayPortal], [UIScope]
 typedef UIMultiDropdownItemBuilder<T> = Widget Function(
   BuildContext context,
   T item,
@@ -28,6 +32,7 @@ typedef UIMultiDropdownItemBuilder<T> = Widget Function(
   VoidCallback onToggle,
 );
 
+/// Generic multi-selection dropdown primitive using [OverlayPortal], [UIScope]
 typedef UIMultiDropdownMenuBuilder = Widget Function(
   BuildContext context,
   Widget menuContent,
@@ -99,6 +104,7 @@ class _MultiDropdownArrowPainter extends CustomPainter {
 /// Generic multi-selection dropdown primitive using [OverlayPortal], [UIScope],
 /// and [UIKitTheme] with search filtering, keyboard navigation, and custom builders.
 class UIMultiDropdown<T> extends StatefulWidget {
+  /// Constructor to initialize the values
   const UIMultiDropdown({
     super.key,
     required this.items,
@@ -133,6 +139,7 @@ class UIMultiDropdown<T> extends StatefulWidget {
     this.itemEquality,
   });
 
+  /// Variable initialization
   final List<T> items;
   final UIMultiDropdownItemLabelBuilder<T> itemLabel;
   final List<T> values;

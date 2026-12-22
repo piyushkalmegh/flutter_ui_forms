@@ -5,9 +5,12 @@ import '../theme/ui_kit_theme.dart';
 import '../theme/ui_scope.dart';
 import '../utils/ui_field_label.dart';
 
+/// Enum to set the label position leading, trailing
 enum UIRadioLabelPosition { leading, trailing }
 
+/// Class to set the style preset
 class UIRadioStylePreset {
+  /// Constructor to initialize the values
   const UIRadioStylePreset({
     this.activeColor,
     this.fillColor,
@@ -22,6 +25,7 @@ class UIRadioStylePreset {
     this.sectionLabelStyle,
   });
 
+  /// Variable initialization
   final Color? activeColor;
   final Color? fillColor;
   final Color? borderColor;
@@ -126,6 +130,7 @@ class _UIRadioGlyphPainter extends CustomPainter {
 /// Single-option radio primitive using [UIScope], [UIKitTheme], and [UIFieldLabel]
 /// without Material or Cupertino dependencies.
 class UIRadio<T> extends StatefulWidget {
+  /// Constructor to initialize the values
   const UIRadio({
     super.key,
     required this.value,
@@ -145,6 +150,7 @@ class UIRadio<T> extends StatefulWidget {
     this.autofocus = false,
   });
 
+  /// Variable initialization
   final T value;
   final T? groupValue;
   final ValueChanged<T?>? onChanged;

@@ -13,6 +13,7 @@ enum UIPlatformMode {
   cupertino,
 }
 
+/// Platform mode setter
 extension UIPlatformModeX on UIPlatformMode {
   /// Returns `true` when this mode resolves to Cupertino styling for [platform].
   bool resolvesToCupertino(TargetPlatform platform) {
