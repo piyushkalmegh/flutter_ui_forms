@@ -30,7 +30,7 @@ class UIItemAdapter<T, V> {
     return labelOf(item);
   }
 
-  ///
+  /// This will find the value by using target id
   V? findValueByIdentity(List<T> items, Object? targetId) {
     for (final item in items) {
       if (identityOf(item) == targetId) {
@@ -40,7 +40,7 @@ class UIItemAdapter<T, V> {
     return null;
   }
 
-  ///
+  /// This will find the value by using target value
   T? findItemByValue(List<T> items, V? targetValue) {
     if (targetValue == null) return null;
     for (final item in items) {
@@ -51,7 +51,7 @@ class UIItemAdapter<T, V> {
     return null;
   }
 
-  ///
+  /// This to map all the selected values
   List<V> mapSelectedValues(List<T> selectedItems) {
     return [for (final item in selectedItems) valueOf(item)];
   }

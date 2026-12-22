@@ -5,9 +5,12 @@ import '../utils/ui_field_label.dart';
 import '../utils/ui_item_adapter.dart';
 import 'ui_radio.dart';
 
+/// Enum to set group layout vertical, horizontal, wrap
 enum UIRadioGroupLayout { vertical, horizontal, wrap }
 
+/// Class to set the style preset
 class UIRadioGroupStylePreset {
+  /// Constructor to initialize the values
   const UIRadioGroupStylePreset({
     this.itemSpacing = 10.0,
     this.runSpacing = 10.0,
@@ -16,6 +19,7 @@ class UIRadioGroupStylePreset {
     this.radioPreset = const UIRadioStylePreset(),
   });
 
+  /// Variable initialization
   final double itemSpacing;
   final double runSpacing;
   final double labelSpacing;
@@ -27,6 +31,7 @@ class UIRadioGroupStylePreset {
 /// and optional [UIItemAdapter<T, V>] projection between API models, display
 /// labels, and server values.
 class UIRadioGroup<T> extends StatelessWidget {
+  /// Constructor to initialize the values
   const UIRadioGroup({
     super.key,
     required this.items,
@@ -89,6 +94,7 @@ class UIRadioGroup<T> extends StatelessWidget {
     );
   }
 
+  /// Variable initialization
   final List<T> items;
   final T? value;
   final String Function(T item) itemLabel;

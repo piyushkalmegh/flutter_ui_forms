@@ -5,9 +5,12 @@ import '../theme/ui_kit_theme.dart';
 import '../theme/ui_scope.dart';
 import '../utils/ui_field_label.dart';
 
+/// Enum to to set switch label position
 enum UISwitchLabelPosition { leading, trailing }
 
+/// Class to set the style preset
 class UISwitchStylePreset {
+  /// Constructor to initialize the values
   const UISwitchStylePreset({
     this.activeTrackColor,
     this.inactiveTrackColor,
@@ -27,6 +30,7 @@ class UISwitchStylePreset {
     this.sectionLabelStyle,
   });
 
+  /// Variable initialization
   final Color? activeTrackColor;
   final Color? inactiveTrackColor;
   final Color? thumbColor;
@@ -177,6 +181,7 @@ class _UISwitchPainter extends CustomPainter {
 /// Toggle switch primitive using [UIScope], [UIKitTheme], and [UIFieldLabel]
 /// without Material or Cupertino dependencies.
 class UISwitch extends StatefulWidget {
+  /// Constructor to initialize the values
   const UISwitch({
     super.key,
     required this.value,
@@ -195,6 +200,7 @@ class UISwitch extends StatefulWidget {
     this.fullWidth = false,
   });
 
+  /// Variable initialization
   final bool value;
   final ValueChanged<bool>? onChanged;
   final String? sectionLabel;

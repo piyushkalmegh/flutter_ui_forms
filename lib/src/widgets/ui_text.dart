@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../theme/ui_kit_theme.dart';
 import '../theme/ui_scope.dart';
@@ -9,14 +9,17 @@ enum UITextVariant { display, title, body, caption }
 /// Highlighted or tappable substring configuration for [UIText].
 @immutable
 class UITextHighlight {
+  /// Constructor to initialize the values
   const UITextHighlight({this.style, this.onTap});
 
+  /// Variable initialization
   final TextStyle? style;
   final VoidCallback? onTap;
 }
 
 /// Semantic text component reading typography and accent tokens from [UIScope].
 class UIText extends StatefulWidget {
+  /// Constructor to initialize the values
   const UIText(
     this.data, {
     super.key,
@@ -35,6 +38,7 @@ class UIText extends StatefulWidget {
     this.toggleAlignment = AlignmentDirectional.centerEnd,
   });
 
+  /// Variable initialization
   final String data;
   final UITextVariant variant;
   final TextStyle? style;

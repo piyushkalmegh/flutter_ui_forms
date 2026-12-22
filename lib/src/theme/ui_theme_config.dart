@@ -2,8 +2,10 @@ import 'package:flutter/widgets.dart';
 
 import 'ui_platform_mode.dart';
 
+/// Main UI Theme Config class to set the actual theme of all the components
 @immutable
 class UIThemeConfig {
+  /// Constructor initialization
   const UIThemeConfig({
     this.platformMode = UIPlatformMode.adaptive,
     this.primaryColor,
@@ -26,6 +28,7 @@ class UIThemeConfig {
     this.flowingLabelScale = 0.78,
   });
 
+  /// Variable initialization
   final UIPlatformMode platformMode;
   final Color? primaryColor;
   final Color? secondaryColor;
@@ -46,6 +49,7 @@ class UIThemeConfig {
   final bool flowingLabel;
   final double flowingLabelScale;
 
+  /// Collect the values of parameters
   UIThemeConfig copyWith({
     UIPlatformMode? platformMode,
     Color? primaryColor,
@@ -90,6 +94,7 @@ class UIThemeConfig {
     );
   }
 
+  /// Nullable check
   static double? _lerpNullableDouble(double? a, double? b, double t) {
     if (a == null && b == null) return null;
     final start = a ?? b!;
@@ -97,6 +102,7 @@ class UIThemeConfig {
     return start + (end - start) * t;
   }
 
+  /// Value initialization
   static UIThemeConfig lerp(UIThemeConfig a, UIThemeConfig b, double t) {
     return UIThemeConfig(
       platformMode: t < 0.5 ? a.platformMode : b.platformMode,

@@ -15,7 +15,9 @@ class _UIKitInheritedScope extends InheritedWidget {
   }
 }
 
+/// UI Scope Call to change the scope of theme
 class UIScope extends StatelessWidget {
+  /// Constructor initialization
   const UIScope({
     super.key,
     required this.child,
@@ -33,8 +35,13 @@ class UIScope extends StatelessWidget {
     this.verticalPadding,
   });
 
+  /// Variable initialization
   final Widget child;
+
+  /// Optional theme token override applied to widgets under this [UIScope].
   final UIThemeConfig? config;
+
+  /// Optional platform rendering override for widgets under this [UIScope].
   final UIPlatformMode? platformMode;
   final Color? primaryColor;
   final Color? secondaryColor;

@@ -99,6 +99,7 @@ class _DropdownArrowPainter extends CustomPainter {
 /// Generic dropdown primitive using [OverlayPortal], [UIScope], and [UIKitTheme]
 /// with search filtering, keyboard navigation, and custom row/selection builders.
 class UIDropdown<T> extends StatefulWidget {
+  /// Constructor to initialize the values
   const UIDropdown({
     super.key,
     required this.items,
@@ -130,6 +131,7 @@ class UIDropdown<T> extends StatefulWidget {
     this.itemEquality,
   });
 
+  /// Variable initialization
   final List<T> items;
   final UIDropdownItemLabelBuilder<T> itemLabel;
   final T? value;

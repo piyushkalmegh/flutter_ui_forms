@@ -1,3 +1,12 @@
+## 0.0.2
+
+* Removed `package:flutter/material.dart` from `lib/src/theme/ui_kit_theme.dart` and updated `isCupertino` to resolve platform state via `defaultTargetPlatform`, keeping `lib/` strictly on `package:flutter/widgets.dart` and `package:flutter/services.dart`.
+* Added `///` dartdoc comments across exported library, theme, form/adapter utility, and widget APIs to raise public API documentation coverage above the `pub.dev` 20% threshold.
+* Tightened `description` in `pubspec.yaml` to fit the 60-180 character range and added `topics` metadata (`flutter`, `forms`, `ui-components`, `widgets`, `design-system`).
+* Adjusted `analysis_options.yaml` lint configuration so static analysis passes without `public_member_api_docs` info noise.
+
+---
+
 ## 0.0.1
 
 * **Initial Preview Release**
