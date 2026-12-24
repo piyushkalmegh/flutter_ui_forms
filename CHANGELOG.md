@@ -1,3 +1,10 @@
+## 0.0.3
+
+* Added missing library-level API documentation
+* Added GIFs to readme file to make library more readable
+
+---
+
 ## 0.0.2
 
 * Removed `package:flutter/material.dart` from `lib/src/theme/ui_kit_theme.dart` and updated `isCupertino` to resolve platform state via `defaultTargetPlatform`, keeping `lib/` strictly on `package:flutter/widgets.dart` and `package:flutter/services.dart`.
