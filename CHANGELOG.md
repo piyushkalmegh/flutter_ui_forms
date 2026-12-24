@@ -1,3 +1,9 @@
+## 0.0.4
+
+* Compressed GIFs are added for better and smooth views
+
+---
+
 ## 0.0.3
 
 * Added missing library-level API documentation
