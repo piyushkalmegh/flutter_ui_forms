@@ -4,17 +4,34 @@ A highly customizable Flutter and a zero-dependency Flutter UI component library
 
 Designed for teams that want full control over design tokens, predictable form ergonomics, and clean separation between API models and UI widgets—without pulling in Material or Cupertino scaffold requirements.
 
-> **Try It Live:** To inspect detailed control configurations and interactive scenarios, check the `main.dart` file in the project (`example/lib/main.dart`) and run it.
+> **Try It Live:** To inspect detailed control configurations and interactive scenarios, check the `main.dart` file in the project (`example/lib/main.dart`), copy complete code & paste it your project and run it.
 >
-> **Feedback & Issues:** This is an initial `0.0.1` release—if you run into any issues, report them immediately. Even if you have suggestions or requested changes in mind, still raise a ticket for them.
+> **Feedback & Issues:** If you run into any issues, report them immediately. Even if you have suggestions or requested changes in mind, still raise a ticket for them.
 
 ---
 
 ## Components Showcase
 
 <p align="center">
-  <img src="assets/readme/switch_theme.gif" alt="This is to demonstrate the theming switch inside the app dynamically" width="1080" />
+  <img src="assets/readme/switch_theme.gif" alt="This is to demonstrate the theming switch inside the app dynamically" width="500" />
 </p>
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="assets/readme/checkbox_multi_select.gif" width="180" alt="This is to demonstrate the checkbox and multi-select options"/>
+    </td>
+    <td align="center">
+      <img src="assets/readme/radio_single_select_adapter.gif" width="180" alt="This is to demonstrate the radio and single select adapter"/>
+    </td>
+    <td align="center">
+      <img src="assets/readme/switches_actions_loading.gif" width="180" alt="This is to demonstrate the switch actions, freeze form and loading buttons"/>
+    </td>
+    <td align="center">
+      <img src="assets/readme/show_more_password_field.gif" width="180" alt="This is to demonstrate the password field with different show/hide options and show more/less text option"/>
+    </td>
+  </tr>
+</table>
 
 ---
 ## Features
