@@ -1,12 +1,48 @@
 # flutter_ui_forms
 
-A highly customizable Flutter UI component library designed to simplify UI development with minimal boilerplate. Build beautiful, reusable form fields and UI components with flexible styling, theming, and configuration options.
+A highly customizable Flutter and a zero-dependency Flutter UI component library designed to simplify UI development with minimal boilerplate. Build beautiful, reusable form fields and UI components with flexible styling, theming, and configuration options.
 
 Designed for teams that want full control over design tokens, predictable form ergonomics, and clean separation between API models and UI widgets—without pulling in Material or Cupertino scaffold requirements.
 
-> **Try It Live:** To inspect detailed control configurations and interactive scenarios, check the `main.dart` file in the project (`example/lib/main.dart`) and run it.
+> **Try It Live:** To inspect detailed control configurations and interactive scenarios, check the `main.dart` file in the project (`example/lib/main.dart`), copy complete code & paste it your project and run it.
 >
-> **Feedback & Issues:** This is an initial `0.0.1` release—if you run into any issues, report them immediately. Even if you have suggestions or requested changes in mind, still raise a ticket for them.
+> **Feedback & Issues:** If you run into any issues, report them immediately. Even if you have suggestions or requested changes in mind, still raise a ticket for them.
+
+---
+
+## Components Showcase
+
+<p>
+  <b>Switch Theme</b><br/>
+  <img src="assets/readme/switch_theme.gif" alt="This is to demonstrate the theming switch inside the app dynamically" width="300" />
+</p>
+
+<table width="100%">
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <b>Checkboxes & Multi-Select Adapters</b>
+      <br/><br/>
+      <img src="assets/readme/checkbox_multi_select.gif" width="200" alt="Checkboxes and multi-select options"/>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <b>Radio Buttons & Single Select Adapter</b>
+      <br/><br/>
+      <img src="assets/readme/radio_single_select_adapter.gif" width="200" alt="Radio buttons and single select adapter"/>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <b>Switches, Actions & UIForm Freeze/Loading</b>
+      <br/><br/>
+      <img src="assets/readme/switches_actions_loading.gif" width="200" alt="Switch actions, freeze form and loading buttons"/>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <b>Text & Input Edge-Case Sandbox</b>
+      <br/><br/>
+      <img src="assets/readme/show_more_password_field.gif" width="200" alt="Password field and show more/less text options"/>
+    </td>
+  </tr>
+</table>
 
 ---
 ## Features
@@ -31,7 +67,7 @@ Add `flutter_ui_forms` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_ui_forms: ^0.0.1
+  flutter_ui_forms: ^0.0.3
 ```
 
 Import the package:

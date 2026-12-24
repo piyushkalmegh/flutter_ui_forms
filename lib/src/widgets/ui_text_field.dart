@@ -115,7 +115,7 @@ class UITextFieldPreset {
     this.errorStyle,
   }) : variant = UITextFieldVariant.minimal;
 
-  /// Borderless edit box where [hint] or [label] acts as a placeholder and floats
+  /// Borderless edit box where 'hint' or 'label' acts as a placeholder and floats
   /// upward on focus or input. Pass `flowingLabel: true` to any bordered preset
   /// (`.outlined()`, `.filled()`, `.underlined()`) for a bordered floating field.
   const UITextFieldPreset.flowing({
@@ -755,32 +755,66 @@ class _UITextFieldState extends State<UITextField> {
 
     final textWidget = SizedBox(
       width: double.infinity,
-      child: EditableText(
-        controller: _effectiveController,
-        focusNode: _effectiveFocusNode,
-        style: baseTextStyle,
-        cursorColor: uiTheme.resolveFocus(context),
-        backgroundCursorColor: uiTheme.resolveBorder(context),
-        selectionColor: uiTheme.resolveFocus(context).withValues(alpha: 0.22),
-        showCursor: widget.enabled && !widget.readOnly,
-        readOnly: widget.readOnly || !widget.enabled,
-        autofocus: widget.autofocus,
-        obscureText: _isObscured,
-        maxLines: widget.maxLines,
-        minLines: widget.minLines,
-        keyboardType: effectiveTextInputType,
-        textInputAction: widget.textInputAction,
-        textCapitalization: widget.textCapitalization,
-        textAlign: widget.textAlign,
-        inputFormatters: effectiveFormatters,
-        autofillHints: widget.autofillHints,
-        onChanged: _handleTextChanged,
-        onSubmitted: widget.onSubmitted,
-        onTapOutside: (_) {
-          if (_effectiveFocusNode.hasFocus) {
-            _effectiveFocusNode.unfocus();
+      child: Focus(
+        onKeyEvent: (node, event) {
+          if (event.logicalKey == LogicalKeyboardKey.backspace &&
+              event is KeyDownEvent) {
+            final value = _effectiveController.value;
+            final selection = value.selection;
+
+            if (!selection.isValid) {
+              return KeyEventResult.ignored;
+            }
+
+            final start = selection.start;
+            final end = selection.end;
+
+            if (!selection.isCollapsed) {
+              _effectiveController.value = TextEditingValue(
+                text: value.text.replaceRange(start, end, ''),
+                selection: TextSelection.collapsed(offset: start),
+              );
+            } else if (start > 0) {
+              final next = value.text.replaceRange(start - 1, start, '');
+
+              _effectiveController.value = TextEditingValue(
+                text: next,
+                selection: TextSelection.collapsed(offset: start - 1),
+              );
+            }
+
+            return KeyEventResult.handled;
           }
+
+          return KeyEventResult.ignored;
         },
+        child: EditableText(
+          controller: _effectiveController,
+          focusNode: _effectiveFocusNode,
+          style: baseTextStyle,
+          cursorColor: uiTheme.resolveFocus(context),
+          backgroundCursorColor: uiTheme.resolveBorder(context),
+          selectionColor: uiTheme.resolveFocus(context).withValues(alpha: 0.22),
+          showCursor: widget.enabled && !widget.readOnly,
+          readOnly: widget.readOnly || !widget.enabled,
+          autofocus: widget.autofocus,
+          obscureText: _isObscured,
+          maxLines: widget.maxLines,
+          minLines: widget.minLines,
+          keyboardType: effectiveTextInputType,
+          textInputAction: widget.textInputAction,
+          textCapitalization: widget.textCapitalization,
+          textAlign: widget.textAlign,
+          inputFormatters: effectiveFormatters,
+          autofillHints: widget.autofillHints,
+          onChanged: _handleTextChanged,
+          onSubmitted: widget.onSubmitted,
+          onTapOutside: (_) {
+            if (_effectiveFocusNode.hasFocus) {
+              _effectiveFocusNode.unfocus();
+            }
+          },
+        ),
       ),
     );
 

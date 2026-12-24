@@ -1,3 +1,7 @@
+/// Zero-dependency form fields, buttons, and validation widgets built on
+/// `package:flutter/widgets.dart` and `package:flutter/services.dart`.
+library;
+
 export 'src/theme/ui_kit_theme.dart';
 export 'src/theme/ui_platform_mode.dart';
 export 'src/theme/ui_scope.dart';
