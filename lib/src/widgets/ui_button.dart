@@ -178,15 +178,23 @@ class UIButton extends StatefulWidget {
   final UIButtonVariant variant;
   final UIButtonSize size;
   final UIButtonStylePreset preset;
+
+  /// Whether the button is enabled and responds to user interaction.
   final bool enabled;
   final bool loading;
   final String? loadingText;
   final WidgetBuilder? leadingBuilder;
   final WidgetBuilder? trailingBuilder;
+
+  /// Optional builder for customizing the button content from its state.
   final Widget Function(BuildContext context, bool isPressed, bool isFocused)?
   childBuilder;
   final FocusNode? focusNode;
+
+  /// Whether this button requests initial focus automatically.
   final bool autofocus;
+
+  /// Whether the button expands to fill the available horizontal width.
   final bool expand;
 
   @override
