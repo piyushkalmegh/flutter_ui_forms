@@ -12,22 +12,27 @@ Designed for teams that want full control over design tokens, predictable form e
 
 ## Components Showcase
 
-<p align="center">
+<p>
+  <b>Switch Theme</b><br/>
   <img src="assets/readme/switch_theme.gif" alt="This is to demonstrate the theming switch inside the app dynamically" width="500" />
 </p>
 
 <table>
   <tr>
     <td align="center">
+      <b>Checkboxes & Multi-Select Adapters</b><br/>
       <img src="assets/readme/checkbox_multi_select.gif" width="180" alt="This is to demonstrate the checkbox and multi-select options"/>
     </td>
     <td align="center">
+      <b>Radio Buttons & Single Select Adapter</b><br/>
       <img src="assets/readme/radio_single_select_adapter.gif" width="180" alt="This is to demonstrate the radio and single select adapter"/>
     </td>
     <td align="center">
+      <b>Switches, Actions & UIForm Freeze/Loading</b><br/>
       <img src="assets/readme/switches_actions_loading.gif" width="180" alt="This is to demonstrate the switch actions, freeze form and loading buttons"/>
     </td>
     <td align="center">
+      <b>Text & Input Edge-Case Sandbox</b><br/>
       <img src="assets/readme/show_more_password_field.gif" width="180" alt="This is to demonstrate the password field with different show/hide options and show more/less text option"/>
     </td>
   </tr>
