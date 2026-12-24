@@ -67,7 +67,7 @@ Add `flutter_ui_forms` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_ui_forms: ^0.0.3
+  flutter_ui_forms: ^0.0.4
 ```
 
 Import the package:

@@ -1,6 +1,6 @@
 name: flutter_ui_forms
 description: "Zero-dependency Flutter form UI kit with UIScope token theming, model adapters, and centralized form state and validation."
-version: 0.0.3
+version: 0.0.4
 homepage: https://github.com/piyushkalmegh/flutter_ui_forms
 repository: https://github.com/piyushkalmegh/flutter_ui_forms
 issue_tracker: https://github.com/piyushkalmegh/flutter_ui_forms/issues
