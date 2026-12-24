@@ -22,24 +22,24 @@ Designed for teams that want full control over design tokens, predictable form e
     <td width="50%" align="center" valign="top">
       <b>Checkboxes & Multi-Select Adapters</b>
       <br/><br/>
-      <img src="assets/readme/checkbox_multi_select.gif" width="100%" alt="Checkboxes and multi-select options"/>
+      <img src="assets/readme/checkbox_multi_select.gif" width="200" alt="Checkboxes and multi-select options"/>
     </td>
     <td width="50%" align="center" valign="top">
       <b>Radio Buttons & Single Select Adapter</b>
       <br/><br/>
-      <img src="assets/readme/radio_single_select_adapter.gif" width="100%" alt="Radio buttons and single select adapter"/>
+      <img src="assets/readme/radio_single_select_adapter.gif" width="200" alt="Radio buttons and single select adapter"/>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
       <b>Switches, Actions & UIForm Freeze/Loading</b>
       <br/><br/>
-      <img src="assets/readme/switches_actions_loading.gif" width="100%" alt="Switch actions, freeze form and loading buttons"/>
+      <img src="assets/readme/switches_actions_loading.gif" width="200" alt="Switch actions, freeze form and loading buttons"/>
     </td>
     <td width="50%" align="center" valign="top">
       <b>Text & Input Edge-Case Sandbox</b>
       <br/><br/>
-      <img src="assets/readme/show_more_password_field.gif" width="100%" alt="Password field and show more/less text options"/>
+      <img src="assets/readme/show_more_password_field.gif" width="200" alt="Password field and show more/less text options"/>
     </td>
   </tr>
 </table>
