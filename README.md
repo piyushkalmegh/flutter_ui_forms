@@ -1,12 +1,20 @@
 # flutter_ui_forms
 
-A highly customizable Flutter UI component library designed to simplify UI development with minimal boilerplate. Build beautiful, reusable form fields and UI components with flexible styling, theming, and configuration options.
+A highly customizable Flutter and a zero-dependency Flutter UI component library designed to simplify UI development with minimal boilerplate. Build beautiful, reusable form fields and UI components with flexible styling, theming, and configuration options.
 
 Designed for teams that want full control over design tokens, predictable form ergonomics, and clean separation between API models and UI widgets—without pulling in Material or Cupertino scaffold requirements.
 
 > **Try It Live:** To inspect detailed control configurations and interactive scenarios, check the `main.dart` file in the project (`example/lib/main.dart`) and run it.
 >
 > **Feedback & Issues:** This is an initial `0.0.1` release—if you run into any issues, report them immediately. Even if you have suggestions or requested changes in mind, still raise a ticket for them.
+
+---
+
+## Components Showcase
+
+<p align="center">
+  <img src="assets/readme/switch_theme.gif" alt="This is to demonstrate the theming switch inside the app dynamically" width="1080" />
+</p>
 
 ---
 ## Features
