@@ -1,4 +1,3 @@
-
 import 'package:flutter/widgets.dart';
 
 import '../theme/ui_scope.dart';
@@ -55,13 +54,18 @@ class UIDropdownMenuShell extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
                   color: borderColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(radius > 4 ? radius - 2 : 4),
+                  borderRadius: BorderRadius.circular(
+                    radius > 4 ? radius - 2 : 4,
+                  ),
                 ),
                 alignment: Alignment.centerLeft,
                 child: EditableText(
                   controller: searchController!,
                   focusNode: searchFocusNode!,
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF0F172A),
+                  ),
                   cursorColor: focusColor,
                   backgroundCursorColor: borderColor,
                   selectionColor: focusColor.withValues(alpha: 0.22),
