@@ -1,3 +1,12 @@
+## 0.0.5
+
+* Refactored `UITextField` (33 KB → 17 KB) by extracting UITextFieldStyleSpec, UITextFieldEyeIcon, UITextFieldTrailingSlot and UITextFieldFrame. 
+* Updated hardware `Backspace` handling in `UITextField` to invoke 'onChanged' and debounced callbacks consistently. 
+* Slimmed `UIDropdown` (23 KB → 17 KB) and `UIMultiDropdown` (27 KB → 21 KB) around UIDropdownChevron, UIDropdownPresetStyle, UIDropdownFieldFrame and UIDropdownMenuShell with UIFormController lifecycle integration. 
+* Excluded build artifacts, generated docs, and IDE files from the published archive (compressed size - 158 KB → 57 KB).
+
+---
+
 ## 0.0.4
 
 * Compressed GIFs are added for better and smooth views

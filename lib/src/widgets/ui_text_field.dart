@@ -1,9 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../overlay/ui_text_field_chrome.dart';
 import '../theme/ui_kit_theme.dart';
 import '../theme/ui_scope.dart';
 import '../utils/ui_debouncer.dart';
+import '../utils/ui_text_field_style.dart';
 
 /// Visual border and surface styles for [UITextField].
 enum UITextFieldVariant { outlined, filled, underlined, minimal, flowing }
@@ -218,73 +220,6 @@ typedef UITextFieldContainerBuilder = Widget Function(
   Widget inputRow,
 );
 
-class _PasswordEyeIcon extends StatelessWidget {
-  const _PasswordEyeIcon({required this.obscured, required this.color})
-    : size = 18.0;
-
-  final bool obscured;
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: _EyePainter(obscured: obscured, color: color),
-      ),
-    );
-  }
-}
-
-class _EyePainter extends CustomPainter {
-  const _EyePainter({required this.obscured, required this.color});
-
-  final bool obscured;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final w = size.width;
-    final h = size.height;
-    final midY = h * 0.5;
-
-    final eyePath = Path()
-      ..moveTo(w * 0.12, midY)
-      ..quadraticBezierTo(w * 0.5, h * 0.12, w * 0.88, midY)
-      ..quadraticBezierTo(w * 0.5, h * 0.88, w * 0.12, midY)
-      ..close();
-
-    canvas.drawPath(eyePath, paint);
-
-    final fillPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(w * 0.5, midY), w * 0.13, fillPaint);
-
-    if (obscured) {
-      canvas.drawLine(
-        Offset(w * 0.18, h * 0.82),
-        Offset(w * 0.82, h * 0.18),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _EyePainter oldDelegate) {
-    return oldDelegate.obscured != obscured || oldDelegate.color != color;
-  }
-}
-
 /// Customizable text field using [UIScope] and [UIKitTheme] with style presets,
 /// typography tokens, configurable height, floating labels along the top border,
 /// eye toggle, and slot builders.
@@ -492,256 +427,52 @@ class _UITextFieldState extends State<UITextField> {
     }
   }
 
-  UITextFieldState _resolveState(String? effectiveError) {
-    if (!widget.enabled) return UITextFieldState.disabled;
-    if (effectiveError != null && effectiveError.isNotEmpty) {
-      return UITextFieldState.error;
+  KeyEventResult _handleBackspaceKey(FocusNode node, KeyEvent event) {
+    if (event.logicalKey != LogicalKeyboardKey.backspace ||
+        event is! KeyDownEvent) {
+      return KeyEventResult.ignored;
     }
-    if (_effectiveFocusNode.hasFocus) return UITextFieldState.focused;
-    if (widget.readOnly) return UITextFieldState.readOnly;
-    return UITextFieldState.idle;
-  }
 
-  Color _disabledBaseColor(UIKitTheme uiTheme) {
-    return uiTheme.config.disabledColor ?? const Color(0xFF94A3B8);
-  }
+    final value = _effectiveController.value;
+    final selection = value.selection;
+    if (!selection.isValid) return KeyEventResult.ignored;
 
-  Color _resolveBackgroundColor(UIKitTheme uiTheme, UITextFieldState state) {
-    if (state == UITextFieldState.disabled) {
-      return widget.preset.disabledColor ??
-          _disabledBaseColor(uiTheme).withValues(alpha: 0.14);
-    }
-    if (widget.preset.fillColor != null) {
-      return widget.preset.fillColor!;
-    }
-    switch (widget.preset.variant) {
-      case UITextFieldVariant.filled:
-        return uiTheme.resolveBorder(context).withValues(alpha: 0.18);
-      case UITextFieldVariant.outlined:
-      case UITextFieldVariant.underlined:
-      case UITextFieldVariant.minimal:
-      case UITextFieldVariant.flowing:
-        return uiTheme.resolveSurface(context);
-    }
-  }
-
-  Color _resolveBorderColor(UIKitTheme uiTheme, UITextFieldState state) {
-    if (state == UITextFieldState.disabled) {
-      return widget.preset.disabledColor ?? _disabledBaseColor(uiTheme);
-    }
-    if (state == UITextFieldState.error) {
-      return widget.preset.errorColor ?? uiTheme.resolveError(context);
-    }
-    if (state == UITextFieldState.focused) {
-      return widget.preset.focusedBorderColor ?? uiTheme.resolveFocus(context);
-    }
-    return widget.preset.borderColor ?? uiTheme.resolveBorder(context);
-  }
-
-  Decoration _buildDecoration(UIKitTheme uiTheme, UITextFieldState state) {
-    final bgColor = _resolveBackgroundColor(uiTheme, state);
-    final borderColor = _resolveBorderColor(uiTheme, state);
-    final radiusValue = widget.preset.radius ?? uiTheme.resolveRadius(context);
-    final width = state == UITextFieldState.focused
-        ? widget.preset.focusedBorderWidth
-        : widget.preset.borderWidth;
-
-    switch (widget.preset.variant) {
-      case UITextFieldVariant.outlined:
-        return BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(radiusValue),
-          border: width > 0
-              ? Border.all(color: borderColor, width: width)
-              : null,
-        );
-      case UITextFieldVariant.filled:
-        return BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(radiusValue),
-          border: width > 0
-              ? Border.all(
-                  color: state == UITextFieldState.focused
-                      ? borderColor
-                      : borderColor.withValues(alpha: 0.45),
-                  width: width,
-                )
-              : null,
-        );
-      case UITextFieldVariant.underlined:
-        return BoxDecoration(
-          color: bgColor,
-          border: width > 0
-              ? Border(
-                  bottom: BorderSide(color: borderColor, width: width),
-                )
-              : null,
-        );
-      case UITextFieldVariant.minimal:
-      case UITextFieldVariant.flowing:
-        return BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(radiusValue),
-          border: width > 0
-              ? Border.all(color: borderColor, width: width)
-              : null,
-        );
-    }
-  }
-
-  Color _resolveLabelColor(UIKitTheme uiTheme, UITextFieldState state) {
-    if (state == UITextFieldState.disabled) {
-      return _disabledBaseColor(uiTheme);
-    }
-    if (state == UITextFieldState.error) {
-      return widget.preset.errorColor ?? uiTheme.resolveError(context);
-    }
-    if (state == UITextFieldState.focused) {
-      return uiTheme.resolveFocus(context);
-    }
-    return const Color(0xFF1E293B);
-  }
-
-  Widget _buildTrailingControls(
-    BuildContext context,
-    UIKitTheme uiTheme,
-    UITextFieldState state,
-  ) {
-    final children = <Widget>[];
-    final iconColor = state == UITextFieldState.disabled
-        ? _disabledBaseColor(uiTheme)
-        : state == UITextFieldState.error
-        ? uiTheme.resolveError(context)
-        : state == UITextFieldState.focused
-        ? uiTheme.resolveFocus(context)
-        : const Color(0xFF64748B);
-
-    if (widget.showClearButton &&
-        widget.enabled &&
-        !widget.readOnly &&
-        _effectiveController.text.isNotEmpty) {
-      children.add(
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _clearText,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child:
-                widget.clearIcon ??
-                IconTheme.merge(
-                  data: IconThemeData(color: iconColor, size: 18),
-                  child: const Text('×', style: TextStyle(fontSize: 18)),
-                ),
-          ),
-        ),
+    final start = selection.start;
+    final end = selection.end;
+    if (!selection.isCollapsed) {
+      final next = value.text.replaceRange(start, end, '');
+      _effectiveController.value = TextEditingValue(
+        text: next,
+        selection: TextSelection.collapsed(offset: start),
       );
-    }
-
-    if (widget.enableObscureToggle) {
-      final Widget toggleChild;
-      if (_isObscured) {
-        toggleChild =
-            widget.obscureIcon ??
-            (widget.useEyeIcon
-                ? _PasswordEyeIcon(obscured: true, color: iconColor)
-                : Text(
-                    'Show',
-                    style: TextStyle(
-                      fontFamily: uiTheme.fontFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: iconColor,
-                    ),
-                  ));
-      } else {
-        toggleChild =
-            widget.visibleIcon ??
-            (widget.useEyeIcon
-                ? _PasswordEyeIcon(obscured: false, color: iconColor)
-                : Text(
-                    'Hide',
-                    style: TextStyle(
-                      fontFamily: uiTheme.fontFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: iconColor,
-                    ),
-                  ));
-      }
-
-      children.add(
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.enabled ? _toggleObscure : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: toggleChild,
-          ),
-        ),
+      _handleTextChanged(next);
+    } else if (start > 0) {
+      final next = value.text.replaceRange(start - 1, start, '');
+      _effectiveController.value = TextEditingValue(
+        text: next,
+        selection: TextSelection.collapsed(offset: start - 1),
       );
+      _handleTextChanged(next);
     }
-
-    if (widget.suffixBuilder != null) {
-      children.add(
-        widget.suffixBuilder!(
-          context,
-          state,
-          _isObscured,
-          _toggleObscure,
-          _clearText,
-        ),
-      );
-    }
-
-    if (children.isEmpty) return const SizedBox.shrink();
-
-    return Row(mainAxisSize: MainAxisSize.min, children: children);
+    return KeyEventResult.handled;
   }
 
   @override
   Widget build(BuildContext context) {
-    final uiTheme = UIScope.of(context);
     final effectiveError = widget.errorText ?? _validationError;
-    final state = _resolveState(effectiveError);
-
     final hasText = _effectiveController.text.isNotEmpty;
     final isFocused = _effectiveFocusNode.hasFocus;
-    final hasExplicitLabel = widget.label != null;
-    final candidateFlowingText = widget.label ?? widget.hint;
 
-    final useFlowingLabel =
-        candidateFlowingText != null &&
-        candidateFlowingText.isNotEmpty &&
-        (widget.preset.flowingLabel ??
-            (widget.preset.variant == UITextFieldVariant.flowing ||
-                uiTheme.resolveFlowingLabel()));
-
-    final hPad =
-        widget.preset.horizontalPadding ?? uiTheme.config.horizontalPadding;
-    final vPad =
-        widget.preset.verticalPadding ?? uiTheme.config.verticalPadding;
-    final configuredHeight =
-        widget.preset.height ?? uiTheme.resolveFieldHeight();
-
-    final baseTextStyle = uiTheme
-        .resolveInputTextStyle(context)
-        .copyWith(
-          color: state == UITextFieldState.disabled
-              ? _disabledBaseColor(uiTheme)
-              : null,
-        )
-        .merge(widget.preset.textStyle);
-
-    final baseHintStyle = uiTheme
-        .resolveHintStyle(context)
-        .copyWith(fontSize: baseTextStyle.fontSize)
-        .merge(widget.preset.hintStyle);
-
-    final labelColor = _resolveLabelColor(uiTheme, state);
-    final resolvedLabelStyle = uiTheme
-        .resolveLabelStyle(context)
-        .copyWith(color: labelColor)
-        .merge(widget.preset.labelStyle);
+    final style = UITextFieldStyleSpec.resolve(
+      context,
+      preset: widget.preset,
+      enabled: widget.enabled,
+      readOnly: widget.readOnly,
+      isFocused: isFocused,
+      hasExplicitLabel: widget.label != null,
+      candidateFlowingText: widget.label ?? widget.hint,
+      effectiveError: effectiveError,
+    );
 
     final effectiveTextInputType =
         widget.keyboardType ??
@@ -756,45 +487,14 @@ class _UITextFieldState extends State<UITextField> {
     final textWidget = SizedBox(
       width: double.infinity,
       child: Focus(
-        onKeyEvent: (node, event) {
-          if (event.logicalKey == LogicalKeyboardKey.backspace &&
-              event is KeyDownEvent) {
-            final value = _effectiveController.value;
-            final selection = value.selection;
-
-            if (!selection.isValid) {
-              return KeyEventResult.ignored;
-            }
-
-            final start = selection.start;
-            final end = selection.end;
-
-            if (!selection.isCollapsed) {
-              _effectiveController.value = TextEditingValue(
-                text: value.text.replaceRange(start, end, ''),
-                selection: TextSelection.collapsed(offset: start),
-              );
-            } else if (start > 0) {
-              final next = value.text.replaceRange(start - 1, start, '');
-
-              _effectiveController.value = TextEditingValue(
-                text: next,
-                selection: TextSelection.collapsed(offset: start - 1),
-              );
-            }
-
-            return KeyEventResult.handled;
-          }
-
-          return KeyEventResult.ignored;
-        },
+        onKeyEvent: _handleBackspaceKey,
         child: EditableText(
           controller: _effectiveController,
           focusNode: _effectiveFocusNode,
-          style: baseTextStyle,
-          cursorColor: uiTheme.resolveFocus(context),
-          backgroundCursorColor: uiTheme.resolveBorder(context),
-          selectionColor: uiTheme.resolveFocus(context).withValues(alpha: 0.22),
+          style: style.textStyle,
+          cursorColor: style.cursorColor,
+          backgroundCursorColor: style.backgroundCursorColor,
+          selectionColor: style.selectionColor,
           showCursor: widget.enabled && !widget.readOnly,
           readOnly: widget.readOnly || !widget.enabled,
           autofocus: widget.autofocus,
@@ -820,252 +520,56 @@ class _UITextFieldState extends State<UITextField> {
 
     final prefixSlot = widget.prefixBuilder?.call(
       context,
-      state,
+      style.state,
       _isObscured,
       _toggleObscure,
       _clearText,
     );
 
-    final trailingSlot = _buildTrailingControls(context, uiTheme, state);
+    final trailingSlot = UITextFieldTrailingSlot(
+      style: style,
+      isObscured: _isObscured,
+      canClear: widget.enabled && !widget.readOnly && hasText,
+      enabled: widget.enabled,
+      showClearButton: widget.showClearButton,
+      enableObscureToggle: widget.enableObscureToggle,
+      useEyeIcon: widget.useEyeIcon,
+      onClear: _clearText,
+      onToggleObscure: _toggleObscure,
+      clearIcon: widget.clearIcon,
+      obscureIcon: widget.obscureIcon,
+      visibleIcon: widget.visibleIcon,
+      customSuffix: widget.suffixBuilder?.call(
+        context,
+        style.state,
+        _isObscured,
+        _toggleObscure,
+        _clearText,
+      ),
+    );
 
-    final Widget wrappedField;
-    if (useFlowingLabel) {
-      final flowingText = candidateFlowingText;
-      final isFloated = isFocused || hasText;
-      final floatedFontSize =
-          (resolvedLabelStyle.fontSize ?? 12.0) *
-          uiTheme.config.flowingLabelScale;
-      final idleFontSize =
-          baseHintStyle.fontSize ?? resolvedLabelStyle.fontSize ?? 14.0;
-      final hasBorderLine =
-          widget.preset.variant == UITextFieldVariant.outlined ||
-          widget.preset.variant == UITextFieldVariant.filled ||
-          widget.preset.borderWidth > 0;
-
-      final showSecondaryHint =
-          hasExplicitLabel &&
-          widget.hint != null &&
-          widget.hint!.isNotEmpty &&
-          widget.hint != widget.label &&
-          isFloated &&
-          !hasText;
-
-      final fieldHeight = configuredHeight ?? 52.0;
-      final topBorderHeadroom = (floatedFontSize * 0.65).clamp(8.0, 12.0);
-
-      Widget innerBox = Container(
-        padding: EdgeInsets.symmetric(horizontal: hPad, vertical: vPad),
-        decoration: _buildDecoration(uiTheme, state),
-        child: Row(
-          children: [
-            if (prefixSlot != null) ...[prefixSlot, const SizedBox(width: 8)],
-            Expanded(
-              child: Stack(
-                alignment: AlignmentDirectional.centerStart,
-                children: [
-                  if (showSecondaryHint)
-                    IgnorePointer(
-                      child: Text(
-                        widget.hint!,
-                        style: baseHintStyle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  textWidget,
-                ],
-              ),
-            ),
-            if (trailingSlot is! SizedBox) ...[
-              const SizedBox(width: 6),
-              trailingSlot,
-            ],
-          ],
-        ),
-      );
-
-      if (widget.maxLines == 1) {
-        innerBox = SizedBox(height: fieldHeight, child: innerBox);
-      } else {
-        innerBox = ConstrainedBox(
-          constraints: BoxConstraints(minHeight: fieldHeight),
-          child: innerBox,
-        );
-      }
-
-      final labelTextWidget = AnimatedDefaultTextStyle(
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutCubic,
-        style: resolvedLabelStyle.copyWith(
-          fontSize: isFloated ? floatedFontSize : idleFontSize,
-          fontWeight: isFloated
-              ? (resolvedLabelStyle.fontWeight ?? FontWeight.w600)
-              : FontWeight.w400,
-          color: isFloated ? labelColor : const Color(0xFF94A3B8),
-        ),
-        child: Text(flowingText, maxLines: 1, overflow: TextOverflow.ellipsis),
-      );
-
-      // Center the floated label vertically right over the top border line
-      // of `innerBox` (located at `topBorderHeadroom`).
-      final restingTop =
-          topBorderHeadroom +
-          ((fieldHeight - idleFontSize) / 2).clamp(8.0, 28.0);
-      final labelLeft = hPad + (prefixSlot != null ? 24.0 : 0.0);
-
-      final stackedField = SizedBox(
-        height: widget.maxLines == 1 ? fieldHeight + topBorderHeadroom : null,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              top: topBorderHeadroom,
-              left: 0,
-              right: 0,
-              bottom: widget.maxLines == 1 ? 0 : null,
-              child: innerBox,
-            ),
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOutCubic,
-              top: isFloated ? topBorderHeadroom : restingTop,
-              left: labelLeft,
-              child: IgnorePointer(
-                child: FractionalTranslation(
-                  translation: isFloated ? const Offset(0, -0.5) : Offset.zero,
-                  child: (isFloated && hasBorderLine)
-                      ? ColoredBox(
-                          color: const Color(0xFFFFFFFF),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 2.0,
-                            ),
-                            child: labelTextWidget,
-                          ),
-                        )
-                      : labelTextWidget,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-
-      final tappableField = GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          if (!widget.enabled) return;
-          widget.onTap?.call();
-          if (!_effectiveFocusNode.hasFocus) {
-            _effectiveFocusNode.requestFocus();
-          }
-        },
-        child: stackedField,
-      );
-
-      wrappedField = widget.containerBuilder != null
-          ? widget.containerBuilder!(context, state, tappableField)
-          : tappableField;
-    } else {
-      final inputArea = SizedBox(
-        width: double.infinity,
-        child: Stack(
-          alignment: AlignmentDirectional.centerStart,
-          children: [
-            if (widget.hint != null && !hasText)
-              IgnorePointer(
-                child: Text(
-                  widget.hint!,
-                  style: baseHintStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            textWidget,
-          ],
-        ),
-      );
-
-      Widget boxContent = Container(
-        padding: EdgeInsets.symmetric(horizontal: hPad, vertical: vPad),
-        decoration: _buildDecoration(uiTheme, state),
-        child: Row(
-          children: [
-            if (prefixSlot != null) ...[prefixSlot, const SizedBox(width: 8)],
-            Expanded(child: inputArea),
-            if (trailingSlot is! SizedBox) ...[
-              const SizedBox(width: 6),
-              trailingSlot,
-            ],
-          ],
-        ),
-      );
-
-      if (configuredHeight != null) {
-        boxContent = widget.maxLines == 1
-            ? SizedBox(height: configuredHeight, child: boxContent)
-            : ConstrainedBox(
-                constraints: BoxConstraints(minHeight: configuredHeight),
-                child: boxContent,
-              );
-      }
-
-      final inputRow = GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          if (!widget.enabled) return;
-          widget.onTap?.call();
-          if (!_effectiveFocusNode.hasFocus) {
-            _effectiveFocusNode.requestFocus();
-          }
-        },
-        child: boxContent,
-      );
-
-      wrappedField = widget.containerBuilder != null
-          ? widget.containerBuilder!(context, state, inputRow)
-          : inputRow;
-    }
-
-    final supportingText = effectiveError != null && effectiveError.isNotEmpty
-        ? (widget.errorBuilder != null
-              ? widget.errorBuilder!(context, effectiveError, state)
-              : Text(
-                  effectiveError,
-                  style: uiTheme
-                      .resolveErrorStyle(context)
-                      .copyWith(
-                        color:
-                            widget.preset.errorColor ??
-                            uiTheme.resolveError(context),
-                      )
-                      .merge(widget.preset.errorStyle),
-                ))
-        : (widget.helperText != null
-              ? Text(
-                  widget.helperText!,
-                  style: TextStyle(
-                    fontFamily: uiTheme.fontFamily,
-                    fontSize: 12,
-                    color: const Color(0xFF64748B),
-                  ),
-                )
-              : null);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.label != null && !useFlowingLabel) ...[
-          Text(widget.label!, style: resolvedLabelStyle),
-          const SizedBox(height: 6),
-        ],
-        wrappedField,
-        if (supportingText != null) ...[
-          const SizedBox(height: 5),
-          supportingText,
-        ],
-      ],
+    return UITextFieldFrame(
+      preset: widget.preset,
+      style: style,
+      input: textWidget,
+      isFocused: isFocused,
+      hasText: hasText,
+      isSingleLine: widget.maxLines == 1,
+      label: widget.label,
+      hint: widget.hint,
+      helperText: widget.helperText,
+      effectiveError: effectiveError,
+      errorBuilder: widget.errorBuilder,
+      containerBuilder: widget.containerBuilder,
+      prefix: prefixSlot,
+      suffix: trailingSlot,
+      onTap: () {
+        if (!widget.enabled) return;
+        widget.onTap?.call();
+        if (!_effectiveFocusNode.hasFocus) {
+          _effectiveFocusNode.requestFocus();
+        }
+      },
     );
   }
 }
