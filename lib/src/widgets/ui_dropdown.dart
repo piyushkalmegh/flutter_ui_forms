@@ -1,6 +1,10 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../controllers/ui_dropdown_controller.dart';
+import '../controllers/ui_selection_controller.dart';
+import '../overlay/ui_anchored_overlay.dart';
+import '../overlay/ui_dismiss_layer.dart';
+import '../overlay/ui_menu_keyboard_nav.dart';
 import '../theme/ui_kit_theme.dart';
 import '../theme/ui_scope.dart';
 import '../utils/ui_debouncer.dart';
@@ -171,37 +175,65 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
   final FocusNode _triggerFocusNode = FocusNode();
   final FocusNode _searchFocusNode = FocusNode();
 
-  List<T> _filteredItems = const [];
-  int _highlightedIndex = -1;
-  bool _isOpen = false;
-  double _triggerWidth = 0;
-  double _triggerHeight = 0;
-  Offset _triggerOffset = Offset.zero;
+  late final UIDropdownController _dropdownController;
+  late final UISelectionController<T> _selectionController;
+  late final UIDebouncer _searchDebouncer;
 
-  late final UIDebouncer _searchDebouncer = UIDebouncer(
-    duration: widget.searchDebounceDuration,
-  );
+  List<T> _filteredItems = const [];
 
   @override
   void initState() {
     super.initState();
-    _recomputeFilteredItems();
+    _searchDebouncer = UIDebouncer(duration: widget.searchDebounceDuration);
+    final initialValue = widget.value;
+    _selectionController = UISelectionController<T>(
+      allowMultiple: false,
+      initialSelection: initialValue == null ? const [] : <T>[initialValue],
+      itemsEqual: widget.itemEquality,
+    );
+
+    _dropdownController = UIDropdownController(
+      itemCount: 0,
+      searchDebounce: Duration.zero,
+    )..addListener(_handleControllerChanged);
+
+    _recomputeFilteredItems(syncHighlight: false);
+    _dropdownController.updateItemCount(_filteredItems.length);
   }
 
   @override
   void didUpdateWidget(covariant UIDropdown<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.enabled && _isOpen) {
-      _closeMenu();
+
+    if (oldWidget.searchDebounceDuration != widget.searchDebounceDuration) {
+      _searchDebouncer.dispose();
+      _searchDebouncer = UIDebouncer(duration: widget.searchDebounceDuration);
     }
+
+    final nextValue = widget.value;
+    if (!_isSameItem(oldWidget.value, nextValue)) {
+      _selectionController.replaceAll(
+        nextValue == null ? const [] : <T>[nextValue],
+      );
+    }
+
     if (oldWidget.items != widget.items ||
-        oldWidget.filterItems != widget.filterItems) {
-      _recomputeFilteredItems();
+        oldWidget.filterItems != widget.filterItems ||
+        oldWidget.itemEquality != widget.itemEquality) {
+      _recomputeFilteredItems(syncHighlight: _dropdownController.isOpen);
+    }
+
+    if (!widget.enabled && _dropdownController.isOpen) {
+      _closeMenu(restoreFocus: false);
     }
   }
 
   @override
   void dispose() {
+    _dropdownController
+      ..removeListener(_handleControllerChanged)
+      ..dispose();
+    _selectionController.dispose();
     if (_overlayController.isShowing) {
       _overlayController.hide();
     }
@@ -212,6 +244,17 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
     super.dispose();
   }
 
+  void _handleControllerChanged() {
+    if (_dropdownController.isOpen && !_overlayController.isShowing) {
+      _overlayController.show();
+    } else if (!_dropdownController.isOpen && _overlayController.isShowing) {
+      _overlayController.hide();
+    }
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   bool _isSameItem(T? a, T? b) {
     if (a == null || b == null) return a == b;
     if (widget.itemEquality != null) {
@@ -220,7 +263,7 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
     return a == b;
   }
 
-  void _recomputeFilteredItems() {
+  void _recomputeFilteredItems({bool syncHighlight = true}) {
     final query = _searchController.text.trim();
     if (query.isEmpty) {
       _filteredItems = List<T>.from(widget.items);
@@ -233,36 +276,37 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
           .toList();
     }
 
-    if (_filteredItems.isEmpty) {
-      _highlightedIndex = -1;
-    } else {
-      final selectedIdx = _filteredItems.indexWhere(
-        (item) => _isSameItem(item, widget.value),
-      );
-      _highlightedIndex = selectedIdx >= 0 ? selectedIdx : 0;
-    }
-  }
+    _dropdownController.updateItemCount(_filteredItems.length);
 
-  void _syncTriggerMetrics() {
-    final renderBox = context.findRenderObject() as RenderBox?;
-    if (renderBox != null && renderBox.hasSize) {
-      _triggerWidth = renderBox.size.width;
-      _triggerHeight = renderBox.size.height;
-      _triggerOffset = renderBox.localToGlobal(Offset.zero);
+    if (!syncHighlight) return;
+    if (_filteredItems.isEmpty) {
+      _dropdownController.setHighlightedIndex(-1);
+    } else {
+      final currentValue = _selectionController.singleValue ?? widget.value;
+      final selectedIdx = _filteredItems.indexWhere(
+        (item) => _isSameItem(item, currentValue),
+      );
+      _dropdownController.setHighlightedIndex(
+        selectedIdx >= 0 ? selectedIdx : 0,
+      );
     }
   }
 
   void _openMenu() {
-    if (!widget.enabled || _isOpen) return;
-    _syncTriggerMetrics();
+    if (!widget.enabled || _dropdownController.isOpen) return;
     _searchController.clear();
-    _recomputeFilteredItems();
-    setState(() {
-      _isOpen = true;
-    });
-    _overlayController.show();
+    _recomputeFilteredItems(syncHighlight: false);
+
+    final currentValue = _selectionController.singleValue ?? widget.value;
+    final selectedIdx = _filteredItems.indexWhere(
+      (item) => _isSameItem(item, currentValue),
+    );
+    _dropdownController.open(
+      initialHighlightIndex: selectedIdx >= 0 ? selectedIdx : 0,
+    );
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_isOpen) return;
+      if (!mounted || !_dropdownController.isOpen) return;
       if (widget.searchable) {
         _searchFocusNode.requestFocus();
       } else {
@@ -271,80 +315,33 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
     });
   }
 
-  void _closeMenu() {
-    if (!_isOpen && !_overlayController.isShowing) return;
-    if (_overlayController.isShowing) {
-      _overlayController.hide();
-    }
-    if (mounted) {
-      setState(() {
-        _isOpen = false;
-        _highlightedIndex = -1;
+  void _closeMenu({bool restoreFocus = true}) {
+    if (!_dropdownController.isOpen && !_overlayController.isShowing) return;
+    _searchDebouncer.cancel();
+    _dropdownController.close(clearQuery: true);
+    if (restoreFocus && mounted && widget.enabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_dropdownController.isOpen) {
+          _triggerFocusNode.requestFocus();
+        }
       });
     }
   }
 
   void _toggleMenu() {
-    if (_isOpen) {
+    if (_dropdownController.isOpen) {
       _closeMenu();
     } else {
       _openMenu();
     }
   }
 
-  void _selectItem(T item) {
+  void _selectAt(int index) {
+    if (index < 0 || index >= _filteredItems.length) return;
+    final item = _filteredItems[index];
+    _selectionController.selectSingle(item);
     widget.onChanged?.call(item);
     _closeMenu();
-  }
-
-  void _moveHighlight(int delta) {
-    if (_filteredItems.isEmpty) return;
-    setState(() {
-      if (_highlightedIndex < 0) {
-        _highlightedIndex = 0;
-      } else {
-        _highlightedIndex = (_highlightedIndex + delta) % _filteredItems.length;
-        if (_highlightedIndex < 0) {
-          _highlightedIndex += _filteredItems.length;
-        }
-      }
-    });
-  }
-
-  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-
-    if (!_isOpen) {
-      if (event.logicalKey == LogicalKeyboardKey.enter ||
-          event.logicalKey == LogicalKeyboardKey.space ||
-          event.logicalKey == LogicalKeyboardKey.arrowDown) {
-        _openMenu();
-        return KeyEventResult.handled;
-      }
-      return KeyEventResult.ignored;
-    }
-
-    if (event.logicalKey == LogicalKeyboardKey.escape) {
-      _closeMenu();
-      return KeyEventResult.handled;
-    }
-    if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-      _moveHighlight(1);
-      return KeyEventResult.handled;
-    }
-    if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-      _moveHighlight(-1);
-      return KeyEventResult.handled;
-    }
-    if (event.logicalKey == LogicalKeyboardKey.enter) {
-      if (_highlightedIndex >= 0 && _highlightedIndex < _filteredItems.length) {
-        _selectItem(_filteredItems[_highlightedIndex]);
-        return KeyEventResult.handled;
-      }
-    }
-    return KeyEventResult.ignored;
   }
 
   Color _disabledBaseColor(UIKitTheme uiTheme) {
@@ -352,13 +349,14 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
   }
 
   Color _resolveBorderColor(UIKitTheme uiTheme, bool hasError) {
+    final isOpen = _dropdownController.isOpen;
     if (!widget.enabled) {
       return widget.preset.disabledColor ?? _disabledBaseColor(uiTheme);
     }
     if (hasError) {
       return widget.preset.errorColor ?? uiTheme.resolveError(context);
     }
-    if (_isOpen) {
+    if (isOpen) {
       return widget.preset.focusedBorderColor ?? uiTheme.resolveFocus(context);
     }
     return widget.preset.borderColor ?? uiTheme.resolveBorder(context);
@@ -384,10 +382,11 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
   }
 
   Decoration _buildTriggerDecoration(UIKitTheme uiTheme, bool hasError) {
+    final isOpen = _dropdownController.isOpen;
     final bgColor = _resolveBackgroundColor(uiTheme);
     final borderColor = _resolveBorderColor(uiTheme, hasError);
     final radiusValue = widget.preset.radius ?? uiTheme.resolveRadius(context);
-    final width = _isOpen
+    final width = isOpen
         ? widget.preset.focusedBorderWidth
         : widget.preset.borderWidth;
 
@@ -406,7 +405,7 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
           borderRadius: BorderRadius.circular(radiusValue),
           border: width > 0
               ? Border.all(
-                  color: _isOpen
+                  color: isOpen
                       ? borderColor
                       : borderColor.withValues(alpha: 0.45),
                   width: width,
@@ -505,39 +504,20 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
     );
   }
 
-  Widget _buildOverlayMenu(BuildContext overlayContext) {
+  Widget _buildOverlayMenu(BuildContext overlayContext, double maxHeight) {
     final uiTheme = UIScope.of(overlayContext);
-    final mediaQuery = MediaQuery.maybeOf(overlayContext);
-    final screenHeight = mediaQuery?.size.height ?? 800;
-
-    final effectiveWidth = widget.matchTriggerWidth
-        ? (_triggerWidth > 0 ? _triggerWidth : 240.0)
-        : (widget.menuWidth ?? (_triggerWidth > 0 ? _triggerWidth : 240.0));
-
-    final searchBarHeight = widget.searchable ? 46.0 : 0.0;
-    final listBodyHeight = _filteredItems.isEmpty
-        ? 64.0
-        : (_filteredItems.length * widget.itemExtent).clamp(
-            widget.itemExtent,
-            widget.maxMenuHeight,
-          );
-    final totalMenuHeight = searchBarHeight + listBodyHeight + 8.0;
-
-    final spaceBelow =
-        screenHeight - (_triggerOffset.dy + _triggerHeight + widget.overlayGap);
-    final spaceAbove = _triggerOffset.dy - widget.overlayGap;
-    final flipUpward = spaceBelow < totalMenuHeight && spaceAbove > spaceBelow;
-
-    final followerAnchor = flipUpward
-        ? Alignment.bottomLeft
-        : Alignment.topLeft;
-    final targetAnchor = flipUpward ? Alignment.topLeft : Alignment.bottomLeft;
-    final offsetY = flipUpward ? -widget.overlayGap : widget.overlayGap;
+    final effectiveWidth = widget.matchTriggerWidth ? null : widget.menuWidth;
 
     final radiusValue =
         widget.preset.radius ?? uiTheme.resolveRadius(overlayContext);
     final surfaceColor = uiTheme.resolveSurface(overlayContext);
     final borderColor = uiTheme.resolveBorder(overlayContext);
+
+    final searchBarHeight = widget.searchable ? 48.0 : 0.0;
+    final listMaxHeight = (maxHeight - searchBarHeight - 8.0).clamp(
+      widget.itemExtent,
+      widget.maxMenuHeight,
+    );
 
     final listContent = _filteredItems.isEmpty
         ? (widget.emptyBuilder?.call(overlayContext) ??
@@ -554,7 +534,7 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
                 ),
               ))
         : ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: widget.maxMenuHeight),
+            constraints: BoxConstraints(maxHeight: listMaxHeight),
             child: ListView.builder(
               padding: EdgeInsets.zero,
               shrinkWrap: true,
@@ -562,8 +542,9 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
               itemBuilder: (context, index) {
                 final item = _filteredItems[index];
                 final isSelected = _isSameItem(item, widget.value);
-                final isHighlighted = index == _highlightedIndex;
-                void onSelect() => _selectItem(item);
+                final isHighlighted =
+                    index == _dropdownController.highlightedIndex;
+                void onSelect() => _selectAt(index);
 
                 if (widget.itemBuilder != null) {
                   return widget.itemBuilder!(
@@ -624,12 +605,13 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
                       .resolveFocus(overlayContext)
                       .withValues(alpha: 0.22),
                   onChanged: (query) {
+                    _dropdownController.setSearchQuery(query, immediate: true);
                     setState(() {
                       _recomputeFilteredItems();
                     });
                     if (widget.onSearchDebounced != null) {
                       _searchDebouncer.run(() {
-                        if (mounted && _isOpen) {
+                        if (mounted && _dropdownController.isOpen) {
                           widget.onSearchDebounced?.call(query);
                         }
                       }, overrideDuration: widget.searchDebounceDuration);
@@ -648,29 +630,21 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
         ? widget.menuBuilder!(overlayContext, menuShell)
         : menuShell;
 
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: _closeMenu,
-          ),
-        ),
-        CompositedTransformFollower(
-          link: _layerLink,
-          showWhenUnlinked: false,
-          targetAnchor: targetAnchor,
-          followerAnchor: followerAnchor,
-          offset: Offset(0, offsetY),
-          child: Focus(onKeyEvent: _handleKeyEvent, child: wrappedMenu),
-        ),
-      ],
+    return UIDismissLayer(
+      onDismiss: () => _closeMenu(),
+      child: UIMenuKeyboardNav(
+        controller: _dropdownController,
+        onSelectHighlighted: _selectAt,
+        onDismiss: () => _closeMenu(),
+        child: wrappedMenu,
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final uiTheme = UIScope.of(context);
+    final isOpen = _dropdownController.isOpen;
     final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
 
     final hPad =
@@ -678,13 +652,14 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
     final vPad =
         widget.preset.verticalPadding ?? uiTheme.config.verticalPadding;
 
-    final hasValue = widget.value != null;
+    final effectiveValue = widget.value ?? _selectionController.singleValue;
+    final hasValue = effectiveValue != null;
     final displayText = hasValue
-        ? widget.itemLabel(widget.value as T)
+        ? widget.itemLabel(effectiveValue as T)
         : widget.hint;
 
     final selectedWidget = widget.selectedBuilder != null
-        ? widget.selectedBuilder!(context, widget.value, displayText, _isOpen)
+        ? widget.selectedBuilder!(context, effectiveValue, displayText, isOpen)
         : _buildDefaultSelectedContent(
             context,
             uiTheme,
@@ -698,7 +673,7 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
         ? _disabledBaseColor(uiTheme)
         : hasError
         ? uiTheme.resolveError(context)
-        : _isOpen
+        : isOpen
         ? uiTheme.resolveFocus(context)
         : const Color(0xFF475569);
 
@@ -716,27 +691,29 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
             ],
             Expanded(child: selectedWidget),
             const SizedBox(width: 8),
-            _DropdownArrowIcon(
-              isOpen: _isOpen,
-              color: chevronColor,
-              size: 18.0,
-            ),
+            _DropdownArrowIcon(isOpen: isOpen, color: chevronColor, size: 18.0),
             const SizedBox(width: 5),
           ],
         ),
       ),
     );
 
-    final anchoredTrigger = CompositedTransformTarget(
-      link: _layerLink,
-      child: OverlayPortal(
-        controller: _overlayController,
-        overlayChildBuilder: _buildOverlayMenu,
-        child: Focus(
-          focusNode: _triggerFocusNode,
-          canRequestFocus: widget.enabled,
-          onKeyEvent: _handleKeyEvent,
-          child: triggerBox,
+    final anchoredTrigger = UIMenuKeyboardNav(
+      controller: _dropdownController,
+      focusNode: _triggerFocusNode,
+      onSelectHighlighted: _selectAt,
+      onDismiss: () => _closeMenu(),
+      child: Focus(
+        canRequestFocus: widget.enabled,
+        skipTraversal: true,
+        child: UIAnchoredOverlay(
+          controller: _overlayController,
+          layerLink: _layerLink,
+          matchTargetWidth: widget.matchTriggerWidth,
+          preferredGap: widget.overlayGap,
+          maxMenuHeight: widget.maxMenuHeight,
+          target: triggerBox,
+          overlayBuilder: _buildOverlayMenu,
         ),
       ),
     );
@@ -773,7 +750,7 @@ class _UIDropdownState<T> extends State<UIDropdown<T>> {
               fontWeight: FontWeight.w600,
               color: hasError
                   ? (widget.preset.errorColor ?? uiTheme.resolveError(context))
-                  : _isOpen
+                  : isOpen
                   ? uiTheme.resolveFocus(context)
                   : const Color(0xFF1E293B),
             ),

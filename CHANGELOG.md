@@ -1,3 +1,10 @@
+## 0.0.5
+
+* Overlays and controllers are added separately for dropdown to reuse the features.
+* 
+
+---
+
 ## 0.0.4
 
 * Compressed GIFs are added for better and smooth views

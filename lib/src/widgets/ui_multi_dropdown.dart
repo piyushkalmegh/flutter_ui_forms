@@ -1,6 +1,10 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../controllers/ui_dropdown_controller.dart';
+import '../controllers/ui_selection_controller.dart';
+import '../overlay/ui_anchored_overlay.dart';
+import '../overlay/ui_dismiss_layer.dart';
+import '../overlay/ui_menu_keyboard_nav.dart';
 import '../theme/ui_kit_theme.dart';
 import '../theme/ui_scope.dart';
 import '../utils/ui_debouncer.dart';
@@ -182,37 +186,60 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
   final FocusNode _triggerFocusNode = FocusNode();
   final FocusNode _searchFocusNode = FocusNode();
 
-  List<T> _filteredItems = const [];
-  int _highlightedIndex = -1;
-  bool _isOpen = false;
-  double _triggerWidth = 0;
-  double _triggerHeight = 0;
-  Offset _triggerOffset = Offset.zero;
+  late final UIDropdownController _dropdownController;
+  late final UISelectionController<T> _selectionController;
+  late final UIDebouncer _searchDebouncer;
 
-  late final UIDebouncer _searchDebouncer = UIDebouncer(
-    duration: widget.searchDebounceDuration,
-  );
+  List<T> _filteredItems = const [];
 
   @override
   void initState() {
     super.initState();
-    _recomputeFilteredItems();
+    _searchDebouncer = UIDebouncer(duration: widget.searchDebounceDuration);
+    _selectionController = UISelectionController<T>(
+      allowMultiple: true,
+      initialSelection: widget.values,
+      itemsEqual: widget.itemEquality,
+    );
+    _dropdownController = UIDropdownController(
+      itemCount: 0,
+      searchDebounce: Duration.zero,
+    )..addListener(_handleControllerChanged);
+
+    _recomputeFilteredItems(syncHighlight: false);
+    _dropdownController.updateItemCount(_filteredItems.length);
   }
 
   @override
   void didUpdateWidget(covariant UIMultiDropdown<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.enabled && _isOpen) {
-      _closeMenu();
+
+    if (oldWidget.searchDebounceDuration != widget.searchDebounceDuration) {
+      _searchDebouncer.dispose();
+      _searchDebouncer = UIDebouncer(duration: widget.searchDebounceDuration);
     }
+
+    if (!_listsEqual(oldWidget.values, widget.values)) {
+      _selectionController.replaceAll(widget.values);
+    }
+
     if (oldWidget.items != widget.items ||
-        oldWidget.filterItems != widget.filterItems) {
-      _recomputeFilteredItems();
+        oldWidget.filterItems != widget.filterItems ||
+        oldWidget.itemEquality != widget.itemEquality) {
+      _recomputeFilteredItems(syncHighlight: _dropdownController.isOpen);
+    }
+
+    if (!widget.enabled && _dropdownController.isOpen) {
+      _closeMenu(restoreFocus: false);
     }
   }
 
   @override
   void dispose() {
+    _dropdownController
+      ..removeListener(_handleControllerChanged)
+      ..dispose();
+    _selectionController.dispose();
     if (_overlayController.isShowing) {
       _overlayController.hide();
     }
@@ -223,6 +250,17 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
     super.dispose();
   }
 
+  void _handleControllerChanged() {
+    if (_dropdownController.isOpen && !_overlayController.isShowing) {
+      _overlayController.show();
+    } else if (!_dropdownController.isOpen && _overlayController.isShowing) {
+      _overlayController.hide();
+    }
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   bool _isSameItem(T a, T b) {
     if (widget.itemEquality != null) {
       return widget.itemEquality!(a, b);
@@ -230,11 +268,22 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
     return a == b;
   }
 
-  bool _isSelected(T item) {
-    return widget.values.any((selected) => _isSameItem(selected, item));
+  bool _listsEqual(List<T> a, List<T> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!_isSameItem(a[i], b[i])) return false;
+    }
+    return true;
   }
 
-  void _recomputeFilteredItems() {
+  List<T> get _effectiveValues =>
+      widget.onChanged != null ? widget.values : _selectionController.selected;
+
+  bool _isSelected(T item) {
+    return _effectiveValues.any((selected) => _isSameItem(selected, item));
+  }
+
+  void _recomputeFilteredItems({bool syncHighlight = true}) {
     final query = _searchController.text.trim();
     if (query.isEmpty) {
       _filteredItems = List<T>.from(widget.items);
@@ -247,35 +296,27 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
           .toList();
     }
 
-    if (_filteredItems.isEmpty) {
-      _highlightedIndex = -1;
-    } else if (_highlightedIndex < 0 ||
-        _highlightedIndex >= _filteredItems.length) {
-      _highlightedIndex = 0;
-    }
-  }
+    _dropdownController.updateItemCount(_filteredItems.length);
 
-  void _syncTriggerMetrics() {
-    final renderBox = context.findRenderObject() as RenderBox?;
-    if (renderBox != null && renderBox.hasSize) {
-      _triggerWidth = renderBox.size.width;
-      _triggerHeight = renderBox.size.height;
-      _triggerOffset = renderBox.localToGlobal(Offset.zero);
+    if (!syncHighlight) return;
+    if (_filteredItems.isEmpty) {
+      _dropdownController.setHighlightedIndex(-1);
+    } else if (_dropdownController.highlightedIndex < 0 ||
+        _dropdownController.highlightedIndex >= _filteredItems.length) {
+      _dropdownController.setHighlightedIndex(0);
     }
   }
 
   void _openMenu() {
-    if (!widget.enabled || _isOpen) return;
-    _syncTriggerMetrics();
+    if (!widget.enabled || _dropdownController.isOpen) return;
     _searchController.clear();
-    _highlightedIndex = -1;
-    _recomputeFilteredItems();
-    setState(() {
-      _isOpen = true;
-    });
-    _overlayController.show();
+    _recomputeFilteredItems(syncHighlight: false);
+    _dropdownController.open(
+      initialHighlightIndex: _filteredItems.isEmpty ? -1 : 0,
+    );
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_isOpen) return;
+      if (!mounted || !_dropdownController.isOpen) return;
       if (widget.searchable) {
         _searchFocusNode.requestFocus();
       } else {
@@ -284,100 +325,61 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
     });
   }
 
-  void _closeMenu() {
-    if (!_isOpen && !_overlayController.isShowing) return;
-    if (_overlayController.isShowing) {
-      _overlayController.hide();
-    }
-    if (mounted) {
-      setState(() {
-        _isOpen = false;
-        _highlightedIndex = -1;
+  void _closeMenu({bool restoreFocus = true}) {
+    if (!_dropdownController.isOpen && !_overlayController.isShowing) return;
+    _searchDebouncer.cancel();
+    _dropdownController.close(clearQuery: true);
+    if (restoreFocus && mounted && widget.enabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_dropdownController.isOpen) {
+          _triggerFocusNode.requestFocus();
+        }
       });
     }
   }
 
   void _toggleMenu() {
-    if (_isOpen) {
+    if (_dropdownController.isOpen) {
       _closeMenu();
     } else {
       _openMenu();
     }
   }
 
-  void _toggleItem(T item) {
-    final next = List<T>.from(widget.values);
-    final existingIndex = next.indexWhere((v) => _isSameItem(v, item));
-    if (existingIndex >= 0) {
-      next.removeAt(existingIndex);
-    } else {
-      next.add(item);
-    }
+  void _toggleAt(int index) {
+    if (index < 0 || index >= _filteredItems.length) return;
+    final item = _filteredItems[index];
+
+    _selectionController.replaceAll(_effectiveValues);
+    _selectionController.toggle(item);
+    final next = List<T>.of(_selectionController.selected);
     widget.onChanged?.call(next);
+    if (widget.onChanged != null && mounted) {
+      setState(() {});
+    }
   }
 
   void _selectAllVisible() {
-    final next = List<T>.from(widget.values);
+    final merged = List<T>.of(_effectiveValues);
     for (final item in _filteredItems) {
-      if (!next.any((v) => _isSameItem(v, item))) {
-        next.add(item);
+      if (!merged.any((v) => _isSameItem(v, item))) {
+        merged.add(item);
       }
     }
+    _selectionController.replaceAll(merged);
+    final next = List<T>.of(_selectionController.selected);
     widget.onChanged?.call(next);
+    if (widget.onChanged != null && mounted) {
+      setState(() {});
+    }
   }
 
   void _clearAll() {
-    widget.onChanged?.call(const []);
-  }
-
-  void _moveHighlight(int delta) {
-    if (_filteredItems.isEmpty) return;
-    setState(() {
-      if (_highlightedIndex < 0) {
-        _highlightedIndex = 0;
-      } else {
-        _highlightedIndex = (_highlightedIndex + delta) % _filteredItems.length;
-        if (_highlightedIndex < 0) {
-          _highlightedIndex += _filteredItems.length;
-        }
-      }
-    });
-  }
-
-  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
+    _selectionController.clear();
+    widget.onChanged?.call(List<T>.empty());
+    if (widget.onChanged != null && mounted) {
+      setState(() {});
     }
-
-    if (!_isOpen) {
-      if (event.logicalKey == LogicalKeyboardKey.enter ||
-          event.logicalKey == LogicalKeyboardKey.space ||
-          event.logicalKey == LogicalKeyboardKey.arrowDown) {
-        _openMenu();
-        return KeyEventResult.handled;
-      }
-      return KeyEventResult.ignored;
-    }
-
-    if (event.logicalKey == LogicalKeyboardKey.escape) {
-      _closeMenu();
-      return KeyEventResult.handled;
-    }
-    if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-      _moveHighlight(1);
-      return KeyEventResult.handled;
-    }
-    if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-      _moveHighlight(-1);
-      return KeyEventResult.handled;
-    }
-    if (event.logicalKey == LogicalKeyboardKey.enter) {
-      if (_highlightedIndex >= 0 && _highlightedIndex < _filteredItems.length) {
-        _toggleItem(_filteredItems[_highlightedIndex]);
-        return KeyEventResult.handled;
-      }
-    }
-    return KeyEventResult.ignored;
   }
 
   Color _disabledBaseColor(UIKitTheme uiTheme) {
@@ -385,13 +387,14 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
   }
 
   Color _resolveBorderColor(UIKitTheme uiTheme, bool hasError) {
+    final isOpen = _dropdownController.isOpen;
     if (!widget.enabled) {
       return widget.preset.disabledColor ?? _disabledBaseColor(uiTheme);
     }
     if (hasError) {
       return widget.preset.errorColor ?? uiTheme.resolveError(context);
     }
-    if (_isOpen) {
+    if (isOpen) {
       return widget.preset.focusedBorderColor ?? uiTheme.resolveFocus(context);
     }
     return widget.preset.borderColor ?? uiTheme.resolveBorder(context);
@@ -417,10 +420,11 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
   }
 
   Decoration _buildTriggerDecoration(UIKitTheme uiTheme, bool hasError) {
+    final isOpen = _dropdownController.isOpen;
     final bgColor = _resolveBackgroundColor(uiTheme);
     final borderColor = _resolveBorderColor(uiTheme, hasError);
     final radiusValue = widget.preset.radius ?? uiTheme.resolveRadius(context);
-    final width = _isOpen
+    final width = isOpen
         ? widget.preset.focusedBorderWidth
         : widget.preset.borderWidth;
 
@@ -439,7 +443,7 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
           borderRadius: BorderRadius.circular(radiusValue),
           border: width > 0
               ? Border.all(
-                  color: _isOpen
+                  color: isOpen
                       ? borderColor
                       : borderColor.withValues(alpha: 0.45),
                   width: width,
@@ -465,8 +469,9 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
   }
 
   String _formatSelectionSummary() {
-    if (widget.values.isEmpty) return widget.hint;
-    return widget.values.map(widget.itemLabel).join(', ');
+    final current = _effectiveValues;
+    if (current.isEmpty) return widget.hint;
+    return current.map(widget.itemLabel).join(', ');
   }
 
   Widget _buildDefaultSelectedContent(
@@ -559,42 +564,22 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
     );
   }
 
-  Widget _buildOverlayMenu(BuildContext overlayContext) {
+  Widget _buildOverlayMenu(BuildContext overlayContext, double maxHeight) {
     final uiTheme = UIScope.of(overlayContext);
-    final mediaQuery = MediaQuery.maybeOf(overlayContext);
-    final screenHeight = mediaQuery?.size.height ?? 800;
-
-    final effectiveWidth = widget.matchTriggerWidth
-        ? (_triggerWidth > 0 ? _triggerWidth : 240.0)
-        : (widget.menuWidth ?? (_triggerWidth > 0 ? _triggerWidth : 240.0));
-
-    final searchBarHeight = widget.searchable ? 46.0 : 0.0;
-    final actionBarHeight = widget.showSelectAll ? 34.0 : 0.0;
-    final listBodyHeight = _filteredItems.isEmpty
-        ? 64.0
-        : (_filteredItems.length * widget.itemExtent).clamp(
-            widget.itemExtent,
-            widget.maxMenuHeight,
-          );
-    final totalMenuHeight =
-        searchBarHeight + actionBarHeight + listBodyHeight + 8.0;
-
-    final spaceBelow =
-        screenHeight - (_triggerOffset.dy + _triggerHeight + widget.overlayGap);
-    final spaceAbove = _triggerOffset.dy - widget.overlayGap;
-    final flipUpward = spaceBelow < totalMenuHeight && spaceAbove > spaceBelow;
-
-    final followerAnchor = flipUpward
-        ? Alignment.bottomLeft
-        : Alignment.topLeft;
-    final targetAnchor = flipUpward ? Alignment.topLeft : Alignment.bottomLeft;
-    final offsetY = flipUpward ? -widget.overlayGap : widget.overlayGap;
+    final effectiveWidth = widget.matchTriggerWidth ? null : widget.menuWidth;
 
     final radiusValue =
         widget.preset.radius ?? uiTheme.resolveRadius(overlayContext);
     final surfaceColor = uiTheme.resolveSurface(overlayContext);
     final borderColor = uiTheme.resolveBorder(overlayContext);
     final primaryColor = uiTheme.resolvePrimary(overlayContext);
+
+    final searchBarHeight = widget.searchable ? 48.0 : 0.0;
+    final actionBarHeight = widget.showSelectAll ? 34.0 : 0.0;
+    final listMaxHeight = (maxHeight - searchBarHeight - actionBarHeight - 8.0)
+        .clamp(widget.itemExtent, widget.maxMenuHeight);
+
+    final currentValues = _effectiveValues;
 
     final listContent = _filteredItems.isEmpty
         ? (widget.emptyBuilder?.call(overlayContext) ??
@@ -611,7 +596,7 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
                 ),
               ))
         : ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: widget.maxMenuHeight),
+            constraints: BoxConstraints(maxHeight: listMaxHeight),
             child: ListView.builder(
               padding: EdgeInsets.zero,
               shrinkWrap: true,
@@ -619,8 +604,9 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
               itemBuilder: (context, index) {
                 final item = _filteredItems[index];
                 final isSelected = _isSelected(item);
-                final isHighlighted = index == _highlightedIndex;
-                void onToggle() => _toggleItem(item);
+                final isHighlighted =
+                    index == _dropdownController.highlightedIndex;
+                void onToggle() => _toggleAt(index);
 
                 if (widget.itemBuilder != null) {
                   return widget.itemBuilder!(
@@ -681,12 +667,13 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
                       .resolveFocus(overlayContext)
                       .withValues(alpha: 0.22),
                   onChanged: (query) {
+                    _dropdownController.setSearchQuery(query, immediate: true);
                     setState(() {
                       _recomputeFilteredItems();
                     });
                     if (widget.onSearchDebounced != null) {
                       _searchDebouncer.run(() {
-                        if (mounted && _isOpen) {
+                        if (mounted && _dropdownController.isOpen) {
                           widget.onSearchDebounced?.call(query);
                         }
                       }, overrideDuration: widget.searchDebounceDuration);
@@ -714,13 +701,13 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
                       ),
                     ),
                   ),
-                  if (widget.values.isNotEmpty)
+                  if (currentValues.isNotEmpty)
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: _clearAll,
-                      child: const Text(
-                        'Clear all',
-                        style: TextStyle(
+                      child: Text(
+                        widget.clearAllLabel,
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                           color: Color(0xFF64748B),
@@ -740,29 +727,21 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
         ? widget.menuBuilder!(overlayContext, menuShell)
         : menuShell;
 
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: _closeMenu,
-          ),
-        ),
-        CompositedTransformFollower(
-          link: _layerLink,
-          showWhenUnlinked: false,
-          targetAnchor: targetAnchor,
-          followerAnchor: followerAnchor,
-          offset: Offset(0, offsetY),
-          child: Focus(onKeyEvent: _handleKeyEvent, child: wrappedMenu),
-        ),
-      ],
+    return UIDismissLayer(
+      onDismiss: () => _closeMenu(),
+      child: UIMenuKeyboardNav(
+        controller: _dropdownController,
+        onSelectHighlighted: _toggleAt,
+        onDismiss: () => _closeMenu(),
+        child: wrappedMenu,
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final uiTheme = UIScope.of(context);
+    final isOpen = _dropdownController.isOpen;
     final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
 
     final hPad =
@@ -770,11 +749,12 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
     final vPad =
         widget.preset.verticalPadding ?? uiTheme.config.verticalPadding;
 
-    final hasValues = widget.values.isNotEmpty;
+    final currentValues = _effectiveValues;
+    final hasValues = currentValues.isNotEmpty;
     final displayText = _formatSelectionSummary();
 
     final selectedWidget = widget.selectedBuilder != null
-        ? widget.selectedBuilder!(context, widget.values, displayText, _isOpen)
+        ? widget.selectedBuilder!(context, currentValues, displayText, isOpen)
         : _buildDefaultSelectedContent(
             context,
             uiTheme,
@@ -788,7 +768,7 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
         ? _disabledBaseColor(uiTheme)
         : hasError
         ? uiTheme.resolveError(context)
-        : _isOpen
+        : isOpen
         ? uiTheme.resolveFocus(context)
         : const Color(0xFF475569);
 
@@ -807,7 +787,7 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
             Expanded(child: selectedWidget),
             const SizedBox(width: 8),
             _MultiDropdownArrowIcon(
-              isOpen: _isOpen,
+              isOpen: isOpen,
               color: chevronColor,
               size: 18.0,
             ),
@@ -817,16 +797,22 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
       ),
     );
 
-    final anchoredTrigger = CompositedTransformTarget(
-      link: _layerLink,
-      child: OverlayPortal(
-        controller: _overlayController,
-        overlayChildBuilder: _buildOverlayMenu,
-        child: Focus(
-          focusNode: _triggerFocusNode,
-          canRequestFocus: widget.enabled,
-          onKeyEvent: _handleKeyEvent,
-          child: triggerBox,
+    final anchoredTrigger = UIMenuKeyboardNav(
+      controller: _dropdownController,
+      focusNode: _triggerFocusNode,
+      onSelectHighlighted: _toggleAt,
+      onDismiss: () => _closeMenu(),
+      child: Focus(
+        canRequestFocus: widget.enabled,
+        skipTraversal: true,
+        child: UIAnchoredOverlay(
+          controller: _overlayController,
+          layerLink: _layerLink,
+          matchTargetWidth: widget.matchTriggerWidth,
+          preferredGap: widget.overlayGap,
+          maxMenuHeight: widget.maxMenuHeight,
+          target: triggerBox,
+          overlayBuilder: _buildOverlayMenu,
         ),
       ),
     );
@@ -863,7 +849,7 @@ class _UIMultiDropdownState<T> extends State<UIMultiDropdown<T>> {
               fontWeight: FontWeight.w600,
               color: hasError
                   ? (widget.preset.errorColor ?? uiTheme.resolveError(context))
-                  : _isOpen
+                  : isOpen
                   ? uiTheme.resolveFocus(context)
                   : const Color(0xFF1E293B),
             ),
