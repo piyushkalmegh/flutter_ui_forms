@@ -1,2 +1,7 @@
 # Not needed in the published package: the README loads these from GitHub.
 assets/
+build/
+doc/
+.dart_tool/
+.idea/
+*.iml
