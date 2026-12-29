@@ -1,3 +1,11 @@
+## 1.0.0
+
+* First stable release of `flutter_ui_forms` — zero-dependency Flutter form UI kit built on `flutter/widgets.dart` and `flutter/services.dart`.
+* Complete core widget suite: `UIText`, `UITextField`, `UIDropdown<T>`, `UIMultiDropdown<T>`, `UICheckbox`, `UICheckboxGroup<T>`, `UIRadio`, `UIRadioGroup<T>`, `UISwitch`, `UIButton`, `UIButtonRow`, and `UIFieldLabel`.
+* Token-based theming (`UIScope`, `UIThemeConfig`), model-to-server mapping (`UIItemAdapter<T, V>`), and centralized form state/freezing (`UIForm`, `UIFormController`).
+* Aligned `README.md` license reference with BSD-3-Clause, cleaned up introductory wording, and verified showcase media rendering.
+
+---
 ## 0.0.5
 
 * Refactored `UITextField` (33 KB → 17 KB) by extracting UITextFieldStyleSpec, UITextFieldEyeIcon, UITextFieldTrailingSlot and UITextFieldFrame. 
@@ -6,20 +14,17 @@
 * Excluded build artifacts, generated docs, and IDE files from the published archive (compressed size - 158 KB → 57 KB).
 
 ---
-
 ## 0.0.4
 
 * Compressed GIFs are added for better and smooth views
 
 ---
-
 ## 0.0.3
 
 * Added missing library-level API documentation
 * Added GIFs to readme file to make library more readable
 
 ---
-
 ## 0.0.2
 
 * Removed `package:flutter/material.dart` from `lib/src/theme/ui_kit_theme.dart` and updated `isCupertino` to resolve platform state via `defaultTargetPlatform`, keeping `lib/` strictly on `package:flutter/widgets.dart` and `package:flutter/services.dart`.
@@ -28,7 +33,6 @@
 * Adjusted `analysis_options.yaml` lint configuration so static analysis passes without `public_member_api_docs` info noise.
 
 ---
-
 ## 0.0.1
 
 * **Initial Preview Release**

@@ -1,6 +1,6 @@
 # flutter_ui_forms
 
-A highly customizable Flutter and a zero-dependency Flutter UI component library designed to simplify UI development with minimal boilerplate. Build beautiful, reusable form fields and UI components with flexible styling, theming, and configuration options.
+A highly customizable Flutter, zero-dependency Flutter UI component library designed to simplify UI development with minimal boilerplate. Build beautiful, reusable form fields and UI components with flexible styling, theming, and configuration options.
 
 Designed for teams that want full control over design tokens, predictable form ergonomics, and clean separation between API models and UI widgets—without pulling in Material or Cupertino scaffold requirements.
 
@@ -67,7 +67,7 @@ Add `flutter_ui_forms` to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_ui_forms: ^0.0.4
+  flutter_ui_forms: ^1.0.0
 ```
 
 Import the package:
@@ -218,6 +218,6 @@ UIForm(
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the BSD-3-Clause License - see the [LICENSE](LICENSE) file for details.
 
 ---
