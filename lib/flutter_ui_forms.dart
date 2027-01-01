@@ -24,3 +24,4 @@ export 'src/utils/ui_picker_formatters.dart';
 export 'src/widgets/ui_date_picker.dart';
 export 'src/widgets/ui_time_picker.dart';
 export 'src/widgets/ui_stepper.dart';
+export 'src/widgets/ui_slider.dart';
